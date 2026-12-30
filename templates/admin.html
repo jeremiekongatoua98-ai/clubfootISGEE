@@ -1,0 +1,163 @@
+{% extends 'base.html' %}{% block title %}Administration · ISGEE FC{% endblock %}{% block content %}
+<main class="admin-page"><div class="container">
+<a class="eyebrow" href="{{ url_for('index') }}">← Retour au site</a><h1>Administration</h1>
+{% if unavailable %}<div class="notice">Connexion indisponible. Vérifiez que le fichier <code>.env</code> existe à côté de app.py et contient ADMIN_PASSWORD.</div>
+{% elif not logged_in %}<p class="admin-lead">Connectez-vous pour consulter et traiter les candidatures de l’équipe.</p><form class="form-card admin-login" method="post"><input type="hidden" name="action" value="login"><label>Mot de passe administrateur<input name="password" type="password" required autocomplete="current-password"></label><button class="button button-gold">Se connecter <span>↗</span></button></form>
+{% else %}<div class="admin-welcome"><div><span class="eyebrow dark">ESPACE PRIVÉ</span><h2>Bonjour, administrateur.</h2></div><form method="post"><button name="action" value="logout" class="button button-outline admin-logout">Se déconnecter</button></form></div>
+<section class="form-card coach-admin" id="gestion-coach">
+<h2>Gestion du coach</h2>
+<p class="muted">Modifiez le profil affiché sur la page du club.</p>
+<form method="post" enctype="multipart/form-data" class="event-form">
+<input type="hidden" name="action" value="coach">
+<label>Nom du coach<input name="nom" required maxlength="100" value="{{ coach.nom if coach else '' }}" placeholder="Nom et prénom"></label>
+<label>Photo actuelle{% if coach and coach.photo %}<img src="{{ url_for('static', filename=coach.photo) }}" alt="Photo du coach" style="width:140px;height:90px;object-fit:contain;display:block">{% else %}<img src="{{ url_for('static', filename='images/coach-isgee.jpeg') }}" alt="Photo du coach" style="width:140px;height:90px;object-fit:contain;display:block">{% endif %}</label>
+<label>Nouvelle photo (facultatif)<input type="file" name="photo" accept="image/jpeg,image/png,image/webp"></label>
+<label>Présentation<textarea name="profil" rows="4" placeholder="Parcours et rôle du coach">{{ coach.profil if coach else '' }}</textarea></label>
+<button class="button button-gold" type="submit">Enregistrer le coach</button>
+</form></section>
+<section class="form-card schedule-admin" id="scores-matchs">
+<h2>Scores des matchs joués</h2>
+<p class="muted">Ajoutez un résultat confirmé ou modifiez un score existant.</p>
+<form method="post" class="event-form">
+<input type="hidden" name="action" value="resultat">
+{% if resultat_edit %}<input type="hidden" name="id" value="{{ resultat_edit.id }}">{% endif %}
+<label>Adversaire<input name="adversaire" required maxlength="120" value="{{ resultat_edit.adversaire if resultat_edit else '' }}" placeholder="Nom de l’équipe adverse"></label>
+<label>Date du match<input name="date_match" type="date" required value="{{ resultat_edit.date_match.isoformat() if resultat_edit else '' }}"></label>
+<label>Buts ISGEE<input name="buts_isgee" type="number" min="0" max="99" required value="{{ resultat_edit.buts_isgee if resultat_edit else '' }}"></label>
+<label>Buts adversaire<input name="buts_adversaire" type="number" min="0" max="99" required value="{{ resultat_edit.buts_adversaire if resultat_edit else '' }}"></label>
+<label>Compétition<input name="competition" maxlength="150" value="{{ resultat_edit.competition if resultat_edit else '' }}" placeholder="Nom de la compétition"></label>
+<button class="button button-gold" type="submit">Enregistrer le score</button>
+{% if resultat_edit %}<a href="{{ url_for('admin') }}#scores-matchs">Annuler la modification</a>{% endif %}
+</form>
+{% for r in resultats %}<article class="application"><div class="application-main"><strong>ISGEE {{ r.buts_isgee }} – {{ r.buts_adversaire }} {{ r.adversaire }}</strong><p>{{ r.date_match.strftime('%d/%m/%Y') }} · {{ r.competition }}</p></div>
+<div class="application-actions"><a class="decision-button reset" href="{{ url_for('admin', resultat_id=r.id) }}#scores-matchs">Modifier</a>
+<form method="post" onsubmit="return confirm('Supprimer ce résultat ?')"><input type="hidden" name="action" value="supprimer_resultat"><input type="hidden" name="id" value="{{ r.id }}"><button class="decision-button reject">Supprimer</button></form></div></article>
+{% else %}<p class="muted">Aucun score enregistré.</p>{% endfor %}
+</section>
+<div class="admin-summary"><div><strong>{{ en_attente }}</strong><span>À ÉTUDIER</span></div><div><strong>{{ acceptees }}</strong><span>ACCEPTÉES</span></div><div><strong>{{ refusees }}</strong><span>REFUSÉES</span></div></div>
+<section class="form-card"><div class="admin-section-heading"><h2>Candidatures étudiantes</h2><span class="count">{{ candidatures|length }} au total</span></div>{% for c in candidatures %}<article class="application"><div class="application-main"><div><strong>{{ c.nom }}</strong><span class="status status-{{ c.statut }}">{% if c.statut == 'acceptee' %}ACCEPTÉE{% elif c.statut == 'refusee' %}REFUSÉE{% else %}À ÉTUDIER{% endif %}</span></div><p>{{ c.poste }} · {{ c.niveau }} · {{ c.email }} · {{ c.telephone }}</p>{% if c.message %}<p class="application-message">{{ c.message }}</p>{% endif %}</div><div class="application-actions">{% if c.statut != 'acceptee' %}<form method="post"><input type="hidden" name="action" value="decision"><input type="hidden" name="id" value="{{ c.id }}"><input type="hidden" name="statut" value="acceptee"><button class="decision-button accept">✓ Accepter</button></form>{% endif %}{% if c.statut != 'refusee' %}<form method="post"><input type="hidden" name="action" value="decision"><input type="hidden" name="id" value="{{ c.id }}"><input type="hidden" name="statut" value="refusee"><button class="decision-button reject">× Refuser</button></form>{% endif %}{% if c.statut != 'en_attente' %}<form method="post"><input type="hidden" name="action" value="decision"><input type="hidden" name="id" value="{{ c.id }}"><input type="hidden" name="statut" value="en_attente"><button class="decision-button reset">Remettre en attente</button></form>{% endif %}</div></article>{% else %}<p class="muted">Aucune candidature reçue pour le moment.</p>{% endfor %}</section>
+<section class="form-card schedule-admin"><h2>Programmer une séance ou un match</h2><form method="post" class="event-form"><input type="hidden" name="action" value="evenement"><label>Type<select name="type" required><option value="entrainement">Entraînement</option><option value="match">Match</option></select></label><label>Titre<input name="titre" required placeholder="Ex. Entraînement collectif"></label><label>Date et heure<input name="date_heure" type="datetime-local" required></label><label>Lieu<input name="lieu" placeholder="Terrain / adresse"></label><label class="event-description">Détails<textarea name="description" rows="2" placeholder="Informations utiles"></textarea></label><button class="button button-gold">Publier au calendrier</button></form><h3>Rendez-vous programmés</h3>{% for evenement in evenements %}<article class="admin-event"><div><strong>{{ evenement.titre }}</strong><p>{% if evenement.type == 'match' %}Match{% else %}Entraînement{% endif %} · {{ evenement.date_heure.strftime('%d/%m/%Y à %H:%M') }}{% if evenement.lieu %} · {{ evenement.lieu }}{% endif %}</p></div><form method="post"><input type="hidden" name="action" value="supprimer_evenement"><input type="hidden" name="id" value="{{ evenement.id }}"><button class="decision-button reject">Supprimer</button></form></article>{% else %}<p class="muted">Aucun rendez-vous programmé.</p>{% endfor %}</section><details class="form-card player-admin" id="gestion-effectif"><summary>Gestion de l’effectif</summary><h2>Ajouter un joueur confirmé</h2><form method="post" class="admin-add"><input type="hidden" name="action" value="joueur"><label>Nom<input name="nom" required></label><label>Poste<input name="poste" required placeholder="Ex. Milieu"></label><label>Numéro<input name="numero" type="number" min="1" max="99"></label><label>Profil<input name="profil" placeholder="Profil sportif"></label><button class="button button-gold">Ajouter</button></form><p class="muted">Les candidatures acceptées ne sont pas ajoutées automatiquement à l’effectif : vérifiez les informations avant d’ajouter un joueur.</p>{% for j in joueurs %}<div class="roster-row"><p>{{ j.numero or '—' }} · {{ j.nom }} · {{ j.poste }}{% if j.profil %} — {{ j.profil }}{% endif %}</p><form method="post" onsubmit="return confirm('Retirer ce joueur et ses évaluations ?')"><input type="hidden" name="action" value="supprimer_joueur"><input type="hidden" name="joueur_id" value="{{ j.id }}"><button class="decision-button reject" type="submit">Retirer le joueur</button></form></div>{% else %}<p class="muted">Aucun joueur enregistré.</p>{% endfor %}</details>{% endif %}
+<section id="evaluation-joueurs" class="form-card perf-admin">
+  <div class="admin-section-heading">
+    <h2>Évaluation FC25 &amp; Suivi médical</h2>
+    <span class="muted">Cliquez sur un joueur pour évaluer ses performances ou signaler une blessure</span>
+  </div>
+
+  {% if joueurs %}
+  <div class="player-selector">
+    {% for j in joueurs %}
+    <a href="{{ url_for('admin', joueur_id=j.id) }}#evaluation-joueurs"
+       class="player-pill{% if selected_joueur and j.id == selected_joueur.id %} is-active{% endif %}{% if j.blesse %} is-injured{% endif %}">
+      <span class="pill-num">{{ j.numero or '—' }}</span>
+      <span>{{ j.nom }}</span>
+      <small>{{ j.poste }}</small>
+      {% if j.blesse %}
+        <span class="injury-tag">Blessé</span>
+      {% endif %}
+    </a>
+    {% endfor %}
+  </div>
+
+  {% if selected_joueur %}
+  <div class="perf-grid">
+    <div class="fc25-panel">
+      <div class="fc25-header">
+        <div class="fc25-ovr">
+          <strong>{{ fc25_stats.OVR }}</strong>
+          <span>OVR</span>
+        </div>
+        <div>
+          <h3>{{ selected_joueur.nom }}</h3>
+          <p class="muted">{{ selected_joueur.poste }}{% if selected_joueur.numero %} · N°{{ selected_joueur.numero }}{% endif %}</p>
+        </div>
+      </div>
+
+      <div class="fc25-radar-wrap">
+        <canvas id="fc25Radar"
+                width="260"
+                height="260"
+                data-vit="{{ fc25_stats.VIT }}"
+                data-tir="{{ fc25_stats.TIR }}"
+                data-pas="{{ fc25_stats.PAS }}"
+                data-dri="{{ fc25_stats.DRI }}"
+                data-def="{{ fc25_stats.DEF }}"
+                data-phy="{{ fc25_stats.PHY }}"></canvas>
+      </div>
+
+      <div class="fc25-attrs">
+        <div><span>VIT</span><strong>{{ fc25_stats.VIT }}</strong></div>
+        <div><span>TIR</span><strong>{{ fc25_stats.TIR }}</strong></div>
+        <div><span>PAS</span><strong>{{ fc25_stats.PAS }}</strong></div>
+        <div><span>DRI</span><strong>{{ fc25_stats.DRI }}</strong></div>
+        <div><span>DEF</span><strong>{{ fc25_stats.DEF }}</strong></div>
+        <div><span>PHY</span><strong>{{ fc25_stats.PHY }}</strong></div>
+      </div>
+
+      <div class="aptitude-box">
+        <div class="aptitude-head">
+          <span>Aptitude prochain match</span>
+          <strong>{{ fc25_stats.aptitude }}%</strong>
+        </div>
+        <div class="aptitude-bar">
+          <div class="aptitude-fill {% if fc25_stats.aptitude >= 75 %}ok{% elif fc25_stats.aptitude >= 50 %}warn{% else %}danger{% endif %}"
+               style="width: {{ fc25_stats.aptitude }}%;"></div>
+        </div>
+        <p class="aptitude-verdict">
+          {% if selected_joueur.blesse %}
+            Indisponible — Blessé ({{ selected_joueur.type_blessure or 'non précisé' }}{% if selected_joueur.temps_recuperation %}, récup. {{ selected_joueur.temps_recuperation }}{% endif %})
+          {% elif fc25_stats.aptitude >= 75 %}
+            Apte pour le prochain match
+          {% elif fc25_stats.aptitude >= 50 %}
+            Incertain — à surveiller à l’entraînement
+          {% else %}
+            En reprise — temps de jeu limité conseillé
+          {% endif %}
+        </p>
+      </div>
+    </div>
+
+    <div class="perf-forms">
+      <form method="post" class="perf-form">
+        <input type="hidden" name="action" value="evaluer_joueur">
+        <input type="hidden" name="joueur_id" value="{{ selected_joueur.id }}">
+        <h3>Saisir les données (Match / Entraînement)</h3>
+        <div class="perf-fields">
+          <label>Contexte
+            <select name="contexte">
+              <option value="match" {% if selected_perf and selected_perf.contexte == 'match' %}selected{% endif %}>Match</option>
+              <option value="entrainement" {% if selected_perf and selected_perf.contexte == 'entrainement' %}selected{% endif %}>Entraînement</option>
+            </select>
+          </label>
+          <label>Temps de jeu (min)<input name="temps_jeu" type="number" min="0" max="120" value="{{ selected_perf.temps_jeu if selected_perf else 75 }}"></label>
+          <label>Buts<input name="buts" type="number" min="0" max="20" value="{{ selected_perf.buts if selected_perf else 0 }}"></label>
+          <label>Passes décisives<input name="passes_decisives" type="number" min="0" max="20" value="{{ selected_perf.passes_decisives if selected_perf else 0 }}"></label>
+          <label>Course (km)<input name="course_km" type="number" step="0.1" min="0" max="25" value="{{ selected_perf.course_km if selected_perf else 7.5 }}"></label>
+          <label>Passes réussies (%)<input name="passes_reussies" type="number" min="0" max="100" value="{{ selected_perf.passes_reussies if selected_perf else 78 }}"></label>
+          <label>Tirs cadrés<input name="tirs_cadres" type="number" min="0" max="30" value="{{ selected_perf.tirs_cadres if selected_perf else 2 }}"></label>
+          <label>Duels gagnés (%)<input name="duels_gagnes" type="number" min="0" max="100" value="{{ selected_perf.duels_gagnes if selected_perf else 60 }}"></label>
+        </div>
+        <button class="button button-gold">Calculer la performance</button>
+      </form>
+
+      <form method="post" class="injury-form">
+        <input type="hidden" name="action" value="blessure_joueur">
+        <input type="hidden" name="joueur_id" value="{{ selected_joueur.id }}">
+        <h3>Suivi médical &amp; Blessure</h3>
+        <label class="injury-check">
+          <input type="checkbox" name="blesse" value="1" {% if selected_joueur.blesse %}checked{% endif %}>
+          <span>Joueur actuellement blessé</span>
+        </label>
+        <div class="perf-fields">
+          <label>Type de blessure<input name="type_blessure" value="{{ selected_joueur.type_blessure or '' }}" placeholder="Ex. Entorse cheville"></label>
+          <label>Temps de récupération<input name="temps_recuperation" value="{{ selected_joueur.temps_recuperation or '' }}" placeholder="Ex. 2 semaines"></label>
+        </div>
+        <button class="button">Enregistrer le statut médical</button>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+  {% else %}
+  <p class="muted">Ajoutez d’abord un joueur dans « Gestion de l’effectif » ci-dessus pour l’évaluer.</p>
+  {% endif %}
+</section>
+</div></main>{% endblock %}
