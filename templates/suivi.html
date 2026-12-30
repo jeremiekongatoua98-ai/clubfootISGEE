@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block title %}Suivi de candidature · ISGEE FC{% endblock %}
+{% block content %}
+<main class="container" style="max-width:720px;padding:64px 20px;min-height:70vh">
+  <a class="button button-gold" href="{{ url_for('index') }}">← Retour au club</a>
+  <section class="form-card" style="margin-top:28px">
+    <p class="eyebrow">ISGEE FOOTBALL CLUB</p>
+    <h1>Suivi de candidature</h1>
+    {% if dossier %}
+      <p>Bonjour {{ dossier.nom }}.</p>
+      {% if dossier.statut == 'acceptee' %}
+        <h2>✓ Candidature retenue</h2>
+        <p>Le staff a accepté ta candidature. Il pourra te contacter pour la suite.</p>
+      {% elif dossier.statut == 'refusee' %}
+        <h2>Candidature non retenue</h2>
+        <p>Le staff n’a pas retenu ta candidature cette fois. Merci pour ton intérêt pour le club.</p>
+      {% else %}
+        <h2>En cours d’étude</h2>
+        <p>Le staff n’a pas encore pris de décision. Reviens ici pour consulter la mise à jour.</p>
+      {% endif %}
+      <a class="button button-gold" href="{{ url_for('suivi_candidature') }}">Actualiser le statut</a>
+      <p class="muted">Ce suivi est disponible dans ce navigateur tant que ta session est conservée.</p>
+    {% else %}
+      <p>Aucune candidature associée à cette session. Utilise le navigateur dans lequel tu as candidaté ou contacte le staff.</p>
+      <a class="button button-gold" href="{{ url_for('index') }}#recrutement">Rejoindre le club</a>
+    {% endif %}
+  </section>
+</main>
+{% endblock %}
