@@ -6,7 +6,7 @@ import random
 from uuid import uuid4
 import random
 
-from flask import Flask, flash, redirect, render_template, request, session, url_for
+from flask import Flask, flash, redirect, render_template, request, session, url_for, send_from_directory
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import inspect, text
 
@@ -162,6 +162,11 @@ def get_alternating_media():
         if i < len(images):
             interleaved.append(images[i])
     return interleaved
+
+
+@app.get("/favicon.ico")
+def favicon():
+    return send_from_directory(app.static_folder, "images/favicon.ico", mimetype="image/x-icon")
 
 
 @app.route("/")
