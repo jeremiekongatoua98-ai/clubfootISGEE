@@ -190,11 +190,20 @@ def candidature():
     if not all(required):
         flash("Merci de remplir tous les champs obligatoires.", "error")
         return redirect(url_for("index") + "#recrutement")
-    db.session.add(Candidature(nom=required[0], email=required[1], telephone=required[2],
-                               poste=required[3], niveau=required[4], message=form.get("message", "").strip()))
+    dossier = Candidature(nom=required[0], email=required[1], telephone=required[2],
+                           poste=required[3], niveau=required[4], message=form.get("message", "").strip())
+    db.session.add(dossier)
     db.session.commit()
-    flash("Candidature reçue. Le staff vous recontactera si une sélection est organisée.", "success")
-    return redirect(url_for("index") + "#recrutement")
+    session["candidature_id"] = dossier.id
+    flash("Candidature reçue. Tu peux suivre la décision ici.", "success")
+    return redirect(url_for("suivi_candidature"))
+
+
+@app.get("/suivi-candidature")
+def suivi_candidature():
+    candidature_id = session.get("candidature_id")
+    dossier = db.session.get(Candidature, candidature_id) if candidature_id else None
+    return render_template("suivi.html", dossier=dossier)
 
 
 def compute_fc25_stats(perf, joueur):
