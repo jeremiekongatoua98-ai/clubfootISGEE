@@ -236,8 +236,13 @@ if (radarCanvas && radarCanvas.getContext) {
   ctx.stroke();
 }
 
-// Seasonal snowfall: decorative only; disabled for reduced-motion preferences.
-if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+// Décor de Noël visible jusqu’au 31 janvier 2027 inclus, heure de Bangui.
+const holidayEnd = Date.parse("2027-02-01T00:00:00+01:00");
+if (Date.now() >= holidayEnd) {
+  document.querySelectorAll(".holiday-tag").forEach(tag => { tag.hidden = true; tag.style.display = "none"; });
+  document.querySelectorAll(".snowfall").forEach(snow => snow.remove());
+}
+if (Date.now() < holidayEnd && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
   const snowfall = document.createElement("div");
   snowfall.className = "snowfall";
   snowfall.setAttribute("aria-hidden", "true");
@@ -255,6 +260,20 @@ if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
   }
 
   document.body.appendChild(snowfall);
+}
+
+// Retire aussi le décor si la page reste ouverte au passage de la date.
+if (Date.now() < holidayEnd) {
+  const removeHolidayDecor = () => {
+    document.querySelectorAll(".snowfall").forEach(snow => snow.remove());
+    document.querySelectorAll(".holiday-tag").forEach(tag => { tag.hidden = true; tag.style.display = "none"; });
+  };
+  const scheduleHolidayEnd = () => {
+    const remaining = holidayEnd - Date.now();
+    if (remaining <= 0) removeHolidayDecor();
+    else window.setTimeout(scheduleHolidayEnd, Math.min(remaining, 86400000));
+  };
+  scheduleHolidayEnd();
 }
 
 // ISGEE FOOTBALL CLUB — galerie plein écran et micro-interactions
